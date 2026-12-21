@@ -1,0 +1,40 @@
+name: Build Firmware
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar PlatformIO
+        run: pip install platformio
+
+      - name: Compilar Firmware
+        run: pio run
+
+      - name: Copiar binarios para docs/
+        run: |
+          mkdir -p docs
+          cp .pio/build/lilygo-t-display-s3/bootloader.bin docs/
+          cp .pio/build/lilygo-t-display-s3/partitions.bin docs/
+          cp .pio/build/lilygo-t-display-s3/firmware.bin docs/
+
+      - name: Salvar no repositorio
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add docs/*.bin
+          git commit -m "Atualiza binarios compilados" || exit 0
+          git push
