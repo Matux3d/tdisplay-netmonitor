@@ -132,35 +132,41 @@ void drawDashboard() {
   tft.fillScreen(TFT_BLACK);
   tft.setTextDatum(TL_DATUM);
 
-  // Cabeçalho
-  tft.fillRect(0, 0, 320, 26, TFT_NAVY);
+  // Cabeçalho (0 a 30 px)
+  tft.fillRect(0, 0, 320, 30, TFT_NAVY);
   tft.setTextColor(TFT_WHITE, TFT_NAVY);
-  tft.drawString("NET MONITOR S3", 8, 5, 2);
+  tft.drawString("NET MONITOR S3", 10, 7, 2);
   tft.setTextDatum(TR_DATUM);
   String ipStr = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "OFFLINE";
-  tft.drawString(ipStr, 312, 5, 2);
+  tft.drawString(ipStr, 310, 7, 2);
 
-// Saúde da Conexão
+  // Divisória vertical sutil para separar Saúde das Métricas
+  tft.drawLine(158, 38, 158, 160, TFT_DARKGREY);
+
+  // Lado Esquerdo: Saúde da Conexão (bem centralizado na vertical)
   uint16_t hColor = (currentSample.health >= 80) ? TFT_GREEN :
                     (currentSample.health >= 50) ? TFT_YELLOW : TFT_RED;
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-  tft.drawString("SAUDE:", 10, 36, 2);
+  tft.drawString("SAUDE", 12, 46, 4);
+
   tft.setTextColor(hColor, TFT_BLACK);
   String hStr = String(currentSample.health);
-  int w = tft.drawString(hStr, 10, 58, 6);
-  tft.drawString("%", 12 + w, 72, 4);
+  int w = tft.drawString(hStr, 10, 86, 6);
+  tft.drawString("%", 12 + w, 100, 4);
 
-  // Métricas à direita
+  // Lado Direito: Métricas com fonte 4 e bem espaçadas até o rodapé
   tft.setTextColor(TFT_CYAN, TFT_BLACK);
   String pingTxt = (currentSample.pingMs >= 0) ? String(currentSample.pingMs) + " ms" : "FALHA";
-  tft.drawString("PING: " + pingTxt, 175, 38, 4);
+  tft.drawString("PING: " + pingTxt, 170, 44, 4);
 
   tft.setTextColor((currentSample.httpCode >= 200 && currentSample.httpCode < 400) ? TFT_GREEN : TFT_RED, TFT_BLACK);
-  tft.drawString("HTTP: " + String(currentSample.httpCode), 175, 72, 4);
+  tft.drawString("HTTP: " + String(currentSample.httpCode), 170, 86, 4);
 
   tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-  tft.drawString("RSSI: " + String(currentSample.rssi) + " dBm", 175, 106, 2);}
+  tft.drawString("RSSI: " + String(currentSample.rssi), 170, 128, 4);
+  tft.drawString("dBm", 282, 134, 2);
+}
 
 void drawGraph() {
   tft.fillScreen(TFT_BLACK);
