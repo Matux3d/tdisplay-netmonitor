@@ -13,7 +13,8 @@ Monitor de qualidade de internet e sinal Wi-Fi em tempo real para a placa LilyGO
 ## Funções dos Botões
 
 - Botão Direito (GPIO 14) - Clique rápido: alterna entre a tela de Dashboard (números) e a tela de Gráfico histórico.
-- Botão BOOT (GPIO 0) - Segurar por 3 segundos: apaga o Wi-Fi salvo e reabre a rede NetMonitor-Setup para reconfiguração.
+- Botão BOOT (GPIO 0) - Clique rápido: altera o brilho da tela (100%, 50%, 20% e 5%).
+- Segurar por 3 segundos: apaga o Wi-Fi salvo e reabre a rede NetMonitor-Setup para reconfiguração.
 
 ## O que significa cada informação no display
 
