@@ -108,4 +108,231 @@ void runChecks() {
     s.httpCode = 0;
   }
 
-  s.health =
+  s.health = calcHealth(s.pingMs, s.httpCode, s.rssi);
+  currentSample = s;
+
+  // Atualiza buffer do gráfico na tela
+  if (histCount < 120) {
+    pingHistory[histCount] = s.pingMs;
+    healthHistory[histCount] = s.health;
+    histCount++;
+  } else {
+    for (int i = 1; i < 120; i++) {
+      pingHistory[i - 1] = pingHistory[i];
+      healthHistory[i - 1] = healthHistory[i];
+    }
+    pingHistory[119] = s.pingMs;
+    healthHistory[119] = s.health;
+  }
+
+  appendCSV(s);
+}
+
+void drawDashboard() {
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextDatum(TL_DATUM);
+
+  // Cabeçalho
+  tft.fillRect(0, 0, 320, 26, TFT_NAVY);
+  tft.setTextColor(TFT_WHITE, TFT_NAVY);
+  tft.drawString("NET MONITOR S3", 8, 5, 2);
+  tft.setTextDatum(TR_DATUM);
+  String ipStr = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "OFFLINE";
+  tft.drawString(ipStr, 312, 5, 2);
+
+  // Saúde da Conexão
+  uint16_t hColor = (currentSample.health >= 80) ? TFT_GREEN :
+                    (currentSample.health >= 50) ? TFT_YELLOW : TFT_RED;
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
+  tft.drawString("SAUDE:", 10, 36, 2);
+  tft.setTextColor(hColor, TFT_BLACK);
+  tft.drawString(String(currentSample.health) + "%", 10, 56, 6);
+
+  // Métricas à direita
+  tft.setTextColor(TFT_CYAN, TFT_BLACK);
+  String pingTxt = (currentSample.pingMs >= 0) ? String(currentSample.pingMs) + " ms" : "FALHA";
+  tft.drawString("PING: " + pingTxt, 165, 38, 4);
+
+  tft.setTextColor((currentSample.httpCode >= 200 && currentSample.httpCode < 400) ? TFT_GREEN : TFT_RED, TFT_BLACK);
+  tft.drawString("HTTP: " + String(currentSample.httpCode), 165, 72, 4);
+
+  tft.setTextColor(TFT_ORANGE, TFT_BLACK);
+  tft.drawString("RSSI: " + String(currentSample.rssi) + " dBm", 165, 106, 2);
+
+  // Rodapé
+  tft.drawLine(0, 140, 320, 140, TFT_DARKGREY);
+  tft.setTextColor(TFT_SILVER, TFT_BLACK);
+  tft.drawString("BTN Dir: Grafico | Segurar BOOT: Wi-Fi", 8, 148, 2);
+}
+
+void drawGraph() {
+  tft.fillScreen(TFT_BLACK);
+  tft.fillRect(0, 0, 320, 24, TFT_NAVY);
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(TFT_WHITE, TFT_NAVY);
+  tft.drawString("HISTORICO DE SAUDE (%) / PING", 8, 4, 2);
+
+  int gx = 20, gy = 34, gw = 288, gh = 110;
+  tft.drawRect(gx, gy, gw, gh, TFT_DARKGREY);
+
+  if (histCount < 2) {
+    tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+    tft.drawString("Coletando amostras...", 90, 80, 2);
+    return;
+  }
+
+  for (int i = 1; i < histCount; i++) {
+    int x0 = gx + (i - 1) * gw / 119;
+    int x1 = gx + i * gw / 119;
+
+    int y0h = gy + gh - (healthHistory[i - 1] * gh / 100);
+    int y1h = gy + gh - (healthHistory[i] * gh / 100);
+    tft.drawLine(x0, y0h, x1, y1h, TFT_GREEN);
+
+    int p0 = (pingHistory[i - 1] < 0) ? 300 : min(pingHistory[i - 1], 300);
+    int p1 = (pingHistory[i] < 0) ? 300 : min(pingHistory[i], 300);
+    int y0p = gy + gh - (p0 * gh / 300);
+    int y1p = gy + gh - (p1 * gh / 300);
+    tft.drawLine(x0, y0p, x1, y1p, TFT_CYAN);
+  }
+
+  tft.setTextColor(TFT_GREEN, TFT_BLACK);
+  tft.drawString("Verde: Saude%", 20, 148, 2);
+  tft.setTextColor(TFT_CYAN, TFT_BLACK);
+  tft.drawString("Azul: Ping (0-300ms)", 160, 148, 2);
+}
+
+void updateScreen() {
+  if (screenMode == 0) drawDashboard();
+  else drawGraph();
+}
+
+void handleRoot() {
+  String html = "<!DOCTYPE html><html lang='pt-br'><head><meta charset='UTF-8'>";
+  html += "<meta name='viewport' content='width=device-width,initial-scale=1'>";
+  html += "<title>NetMonitor T-Display S3</title>";
+  html += "<style>body{font-family:sans-serif;background:#111;color:#eee;text-align:center;padding:20px;}";
+  html += ".card{background:#1e1e1e;padding:20px;border-radius:12px;max-width:400px;margin:auto;}";
+  html += "a.btn{display:block;margin:12px 0;padding:12px;background:#0a84ff;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;}";
+  html += "a.red{background:#d93025;}</style></head><body><div class='card'>";
+  html += "<h2>NetMonitor T-Display S3</h2>";
+  html += "<p><b>Saude:</b> " + String(currentSample.health) + "%</p>";
+  html += "<p><b>Ping:</b> " + String(currentSample.pingMs) + " ms</p>";
+  html += "<p><b>HTTP:</b> " + String(currentSample.httpCode) + "</p>";
+  html += "<p><b>RSSI:</b> " + String(currentSample.rssi) + " dBm</p>";
+  html += "<a class='btn' href='/download'>Baixar Historico CSV</a>";
+  html += "<a class='btn red' href='/clear'>Limpar Historico</a>";
+  html += "<a class='btn red' href='/resetwifi'>Reconfigurar Wi-Fi</a>";
+  html += "</div></body></html>";
+  server.send(200, "text/html", html);
+}
+
+void handleDownload() {
+  File f = LittleFS.open(CSV_FILE, "r");
+  if (!f) {
+    server.send(404, "text/plain", "Sem dados gravados.");
+    return;
+  }
+  server.sendHeader("Content-Disposition", "attachment; filename=netmonitor_24h.csv");
+  server.streamFile(f, "text/csv");
+  f.close();
+}
+
+void handleClear() {
+  LittleFS.remove(CSV_FILE);
+  File f = LittleFS.open(CSV_FILE, "w");
+  if (f) {
+    f.println("timestamp,ping_ms,http_code,rssi_dbm,health_pct");
+    f.close();
+  }
+  histCount = 0;
+  server.send(200, "text/plain", "Historico limpo!");
+}
+
+void handleResetWifi() {
+  server.send(200, "text/plain", "Reiniciando em modo de configuracao Wi-Fi...");
+  delay(1000);
+  WiFiManager wm;
+  wm.resetSettings();
+  ESP.restart();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BTN_BOOT, INPUT_PULLUP);
+  pinMode(BTN_RIGHT, INPUT_PULLUP);
+  pinMode(LCD_PWR_EN, OUTPUT);
+  digitalWrite(LCD_PWR_EN, HIGH);
+
+  tft.init();
+  tft.setRotation(1);
+  tft.fillScreen(TFT_BLACK);
+  pinMode(TFT_BL_PIN, OUTPUT);
+  digitalWrite(TFT_BL_PIN, HIGH);
+
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.drawString("Iniciando NetMonitor...", 20, 60, 4);
+  tft.setTextColor(TFT_YELLOW, TFT_BLACK);
+  tft.drawString("Wi-Fi Config: NetMonitor-Setup", 20, 100, 2);
+
+  if (!LittleFS.begin(true)) {
+    Serial.println("Erro no LittleFS");
+  }
+  if (!LittleFS.exists(CSV_FILE)) {
+    File f = LittleFS.open(CSV_FILE, "w");
+    if (f) {
+      f.println("timestamp,ping_ms,http_code,rssi_dbm,health_pct");
+      f.close();
+    }
+  }
+
+  WiFiManager wm;
+  wm.setConfigPortalTimeout(180);
+  if (!wm.autoConnect("NetMonitor-Setup", "monitor123")) {
+    ESP.restart();
+  }
+
+  configTime(-3 * 3600, 0, "pool.ntp.org", "a.st1.ntp.br");
+
+  server.on("/", handleRoot);
+  server.on("/download", handleDownload);
+  server.on("/clear", handleClear);
+  server.on("/resetwifi", handleResetWifi);
+  server.begin();
+
+  runChecks();
+  updateScreen();
+  lastSampleTime = millis();
+}
+
+void loop() {
+  server.handleClient();
+
+  // Botão direito alterna telas
+  bool rightState = digitalRead(BTN_RIGHT);
+  if (rightState == LOW && lastRightBtn == HIGH) {
+    screenMode = !screenMode;
+    updateScreen();
+    delay(200);
+  }
+  lastRightBtn = rightState;
+
+  // Segurar BOOT por 3s reseta Wi-Fi
+  if (digitalRead(BTN_BOOT) == LOW) {
+    if (bootPressStart == 0) bootPressStart = millis();
+    else if (millis() - bootPressStart > 3000) {
+      WiFiManager wm;
+      wm.resetSettings();
+      ESP.restart();
+    }
+  } else {
+    bootPressStart = 0;
+  }
+
+  if (millis() - lastSampleTime >= SAMPLE_INTERVAL_MS) {
+    lastSampleTime = millis();
+    runChecks();
+    updateScreen();
+  }
+}
