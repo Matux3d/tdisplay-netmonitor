@@ -9,7 +9,7 @@
 #include <time.h>
 
 // Pinos dos botões do LilyGO T-Display-S3
-#define BTN_BOOT   0   // Segurar 3s para resetar Wi-Fi
+#define BTN_BOOT   0   // Clique rápido: brilho | Segurar 3s: resetar Wi-Fi
 #define BTN_RIGHT  14  // Alternar telas
 #define TFT_BL_PIN 38
 #define LCD_PWR_EN 15
@@ -49,6 +49,9 @@ bool lastBootBtn = HIGH;
 
 int calcHealth(int pingMs, int httpCode, int rssi) {
   int score = 100;
+  // Penalidade de Ping
+  if (pingMs < 0) score -= 50;
+  else if (pingMs > 200) score -= 35;
   else if (pingMs > 100) score -= 20;
   else if (pingMs > 50) score -= 10;
 
@@ -323,7 +326,7 @@ void loop() {
   }
   lastRightBtn = rightState;
 
- // Botão BOOT: clique rápido muda brilho | segurar 3s reseta Wi-Fi
+  // Botão BOOT: clique rápido muda brilho | segurar 3s reseta Wi-Fi
   bool bootState = digitalRead(BTN_BOOT);
   if (bootState == LOW) {
     if (bootPressStart == 0) {
