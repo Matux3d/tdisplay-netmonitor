@@ -18,17 +18,17 @@ Monitor de qualidade de internet e sinal Wi-Fi em tempo real para a placa LilyGO
 ## O que significa cada informação no display
 
 ### Tela 1 - Dashboard (Principal)
-- IP (ex: 192.168.68.106): endereço local do dispositivo na sua rede. Digite esse endereço no navegador do celular ou PC (no mesmo Wi-Fi) para abrir o painel web e baixar o histórico CSV.
+- IP (ex: XXX.XXX.XXX.XXX): endereço local do dispositivo na sua rede. Digite esse endereço no navegador do celular ou PC (no mesmo Wi-Fi) para abrir o painel web e baixar o histórico CSV.
 - SAUDE (0 a 100%): nota geral da conexão combinando Ping, HTTP e sinal Wi-Fi.
   - Verde (80% a 100%): conexão ótima.
   - Amarelo (50% a 79%): conexão instável ou com lentidão.
   - Vermelho (abaixo de 50%): falhas graves ou queda de internet.
-- PING (ms): latência (tempo de resposta) até o servidor DNS do Google (8.8.8.8).
+- PING (ms): latência (tempo de resposta) até o servidor DNS.
   - Abaixo de 50 ms: excelente.
   - Acima de 100 ms: lentidão na rede.
   - FALHA: sem resposta de ping (perda de pacotes ou queda).
 - HTTP: código de resposta real da requisição ao servidor de teste (clients3.google.com/generate_204).
-  - 204 (em verde): internet navegando normalmente, sem bloqueios ou erro de DNS.
+  - XXX (em verde): internet navegando normalmente, sem bloqueios ou erro de DNS.
   - 0, -1 ou >= 400 (em vermelho): falha ou bloqueio no acesso web.
 - RSSI (dBm): força do sinal Wi-Fi recebido pela placa (quanto mais próximo de 0, melhor).
   - Até -65 dBm: sinal forte/excelente.
