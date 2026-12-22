@@ -41,16 +41,14 @@ unsigned long lastSampleTime = 0;
 int screenMode = 0; // 0 = Dashboard, 1 = Gráfico
 unsigned long bootPressStart = 0;
 bool lastRightBtn = HIGH;
-int calcHealth(int pingMs, int httpCode, int rssi) {
-  
- // Controle de brilho (PWM no pino 38)
+
+// Controle de brilho (PWM no pino 38)
 const int brightnessLevels[] = {255, 128, 50, 12}; // 100%, 50%, 20%, 5%
 int brightnessIdx = 0;
-bool lastBootBtn = HIGH; 
+bool lastBootBtn = HIGH;
+
+int calcHealth(int pingMs, int httpCode, int rssi) {
   int score = 100;
-  // Penalidade de Ping
-  if (pingMs < 0) score -= 50;
-  else if (pingMs > 200) score -= 35;
   else if (pingMs > 100) score -= 20;
   else if (pingMs > 50) score -= 10;
 
