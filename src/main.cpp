@@ -41,8 +41,12 @@ unsigned long lastSampleTime = 0;
 int screenMode = 0; // 0 = Dashboard, 1 = Gráfico
 unsigned long bootPressStart = 0;
 bool lastRightBtn = HIGH;
-
 int calcHealth(int pingMs, int httpCode, int rssi) {
+  
+ // Controle de brilho (PWM no pino 38)
+const int brightnessLevels[] = {255, 128, 50, 12}; // 100%, 50%, 20%, 5%
+int brightnessIdx = 0;
+bool lastBootBtn = HIGH; 
   int score = 100;
   // Penalidade de Ping
   if (pingMs < 0) score -= 50;
@@ -270,8 +274,9 @@ void setup() {
   tft.init();
   tft.setRotation(1);
   tft.fillScreen(TFT_BLACK);
-  pinMode(TFT_BL_PIN, OUTPUT);
-  digitalWrite(TFT_BL_PIN, HIGH);
+  ledcSetup(0, 5000, 8);
+  ledcAttachPin(TFT_BL_PIN, 0);
+  ledcWrite(0, brightnessLevels[brightnessIdx]);
 
   tft.setTextColor(TFT_WHITE, TFT_BLACK);
   tft.drawString("Iniciando NetMonitor...", 20, 60, 4);
@@ -320,17 +325,26 @@ void loop() {
   }
   lastRightBtn = rightState;
 
-  // Segurar BOOT por 3s reseta Wi-Fi
-  if (digitalRead(BTN_BOOT) == LOW) {
-    if (bootPressStart == 0) bootPressStart = millis();
-    else if (millis() - bootPressStart > 3000) {
+ // Botão BOOT: clique rápido muda brilho | segurar 3s reseta Wi-Fi
+  bool bootState = digitalRead(BTN_BOOT);
+  if (bootState == LOW) {
+    if (bootPressStart == 0) {
+      bootPressStart = millis();
+    } else if (millis() - bootPressStart > 3000) {
       WiFiManager wm;
       wm.resetSettings();
       ESP.restart();
     }
-  } else {
+  } else if (lastBootBtn == LOW) {
+    // Soltou antes de 3s -> clique rápido muda o brilho
+    if (bootPressStart > 0 && (millis() - bootPressStart < 3000)) {
+      brightnessIdx = (brightnessIdx + 1) % 4;
+      ledcWrite(0, brightnessLevels[brightnessIdx]);
+      delay(150);
+    }
     bootPressStart = 0;
   }
+  lastBootBtn = bootState;
 
   if (millis() - lastSampleTime >= SAMPLE_INTERVAL_MS) {
     lastSampleTime = millis();
