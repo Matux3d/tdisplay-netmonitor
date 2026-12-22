@@ -140,31 +140,27 @@ void drawDashboard() {
   String ipStr = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "OFFLINE";
   tft.drawString(ipStr, 312, 5, 2);
 
-  // Saúde da Conexão
+// Saúde da Conexão
   uint16_t hColor = (currentSample.health >= 80) ? TFT_GREEN :
                     (currentSample.health >= 50) ? TFT_YELLOW : TFT_RED;
   tft.setTextDatum(TL_DATUM);
   tft.setTextColor(TFT_LIGHTGREY, TFT_BLACK);
   tft.drawString("SAUDE:", 10, 36, 2);
   tft.setTextColor(hColor, TFT_BLACK);
-  tft.drawString(String(currentSample.health) + "%", 10, 56, 6);
+  String hStr = String(currentSample.health);
+  int w = tft.drawString(hStr, 10, 58, 6);
+  tft.drawString("%", 12 + w, 72, 4);
 
   // Métricas à direita
   tft.setTextColor(TFT_CYAN, TFT_BLACK);
   String pingTxt = (currentSample.pingMs >= 0) ? String(currentSample.pingMs) + " ms" : "FALHA";
-  tft.drawString("PING: " + pingTxt, 165, 38, 4);
+  tft.drawString("PING: " + pingTxt, 175, 38, 4);
 
   tft.setTextColor((currentSample.httpCode >= 200 && currentSample.httpCode < 400) ? TFT_GREEN : TFT_RED, TFT_BLACK);
-  tft.drawString("HTTP: " + String(currentSample.httpCode), 165, 72, 4);
+  tft.drawString("HTTP: " + String(currentSample.httpCode), 175, 72, 4);
 
   tft.setTextColor(TFT_ORANGE, TFT_BLACK);
-  tft.drawString("RSSI: " + String(currentSample.rssi) + " dBm", 165, 106, 2);
-
-  // Rodapé
-  tft.drawLine(0, 140, 320, 140, TFT_DARKGREY);
-  tft.setTextColor(TFT_SILVER, TFT_BLACK);
-  tft.drawString("BTN Dir: Grafico | Segurar BOOT: Wi-Fi", 8, 148, 2);
-}
+  tft.drawString("RSSI: " + String(currentSample.rssi) + " dBm", 175, 106, 2);}
 
 void drawGraph() {
   tft.fillScreen(TFT_BLACK);
